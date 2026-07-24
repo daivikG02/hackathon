@@ -1,0 +1,261 @@
+import type {
+  Community,
+  Conversation,
+  Message,
+  NotificationItem,
+  UserProfile,
+} from "@/lib/types";
+import { detectEmotion } from "@/lib/comic-engine";
+
+function enrich(content: string, senderId: string, conversationId: string, id: string, minutesAgo: number): Message {
+  const ai = detectEmotion(content);
+  return {
+    id,
+    conversationId,
+    senderId,
+    content,
+    type: "text",
+    emotion: ai.emotion,
+    scene: ai.scene,
+    reactions: [],
+    readBy: [senderId],
+    createdAt: new Date(Date.now() - minutesAgo * 60000).toISOString(),
+  };
+}
+
+export const DEMO_USERS: Record<string, UserProfile> = {
+  you: {
+    id: "you",
+    username: "inkpilot",
+    displayName: "You",
+    bio: "Turning chats into comics since today.",
+    status: "online",
+    friends: ["maya", "jordan", "sam"],
+    createdAt: "2026-01-01T00:00:00.000Z",
+    character: {
+      id: "char-you",
+      userId: "you",
+      name: "Ink Pilot",
+      hair: "wavy-cyan",
+      eyes: "round-bright",
+      clothes: "hoodie-ink",
+      accessories: ["headphones", "comic-pin"],
+      skinTone: "#E8B89A",
+      expressionDefault: "happy",
+      pose: "leaning",
+      animationStyle: "bounce",
+      colorPrimary: "#00C2FF",
+      colorSecondary: "#FF4D6A",
+    },
+  },
+  maya: {
+    id: "maya",
+    username: "maya_ink",
+    displayName: "Maya Chen",
+    bio: "Storyboard artist. Speaks in panels.",
+    status: "online",
+    friends: ["you", "jordan"],
+    createdAt: "2026-02-10T00:00:00.000Z",
+    character: {
+      id: "char-maya",
+      userId: "maya",
+      name: "Maya",
+      hair: "short-bob-black",
+      eyes: "almond",
+      clothes: "jacket-denim",
+      accessories: ["glasses"],
+      skinTone: "#C68642",
+      expressionDefault: "thinking",
+      pose: "standing",
+      animationStyle: "smooth",
+      colorPrimary: "#FF4D6A",
+      colorSecondary: "#FFE66D",
+    },
+  },
+  jordan: {
+    id: "jordan",
+    username: "j_frames",
+    displayName: "Jordan Lee",
+    bio: "Voice notes & sound effects only.",
+    status: "away",
+    friends: ["you", "maya", "sam"],
+    createdAt: "2026-03-01T00:00:00.000Z",
+    character: {
+      id: "char-jordan",
+      userId: "jordan",
+      name: "Jordan",
+      hair: "fade-brown",
+      eyes: "sharp",
+      clothes: "tee-graphic",
+      accessories: ["cap"],
+      skinTone: "#8D5524",
+      expressionDefault: "excited",
+      pose: "action",
+      animationStyle: "snappy",
+      colorPrimary: "#FFE66D",
+      colorSecondary: "#00C2FF",
+    },
+  },
+  sam: {
+    id: "sam",
+    username: "samverse",
+    displayName: "Sam Okonkwo",
+    bio: "Community curator for Night City Comics.",
+    status: "online",
+    friends: ["you", "jordan"],
+    createdAt: "2026-03-15T00:00:00.000Z",
+    character: {
+      id: "char-sam",
+      userId: "sam",
+      name: "Sam",
+      hair: "locs-dark",
+      eyes: "warm",
+      clothes: "coat-long",
+      accessories: ["earring"],
+      skinTone: "#5C3317",
+      expressionDefault: "neutral",
+      pose: "sitting",
+      animationStyle: "floaty",
+      colorPrimary: "#7B2CBF",
+      colorSecondary: "#00C2FF",
+    },
+  },
+};
+
+const CONV_MAYA = "conv-maya";
+const CONV_GROUP = "conv-studio";
+const CONV_JORDAN = "conv-jordan";
+
+export const DEMO_MESSAGES: Record<string, Message[]> = {
+  [CONV_MAYA]: [
+    enrich("Coffee later? There's a new cafe downtown.", "maya", CONV_MAYA, "m1", 120),
+    enrich("I'm so excited!! Yes!!", "you", CONV_MAYA, "m2", 118),
+    enrich("I failed the exam though… still processing.", "maya", CONV_MAYA, "m3", 90),
+    enrich("Oh no — want to talk about it over that latte?", "you", CONV_MAYA, "m4", 88),
+    enrich("Yeah. Rainy walk to the cafe might help.", "maya", CONV_MAYA, "m5", 70),
+    enrich("I'll bring the good markers. We'll comic-journal it.", "you", CONV_MAYA, "m6", 65),
+    {
+      ...enrich("Deal. You're the best ❤️", "maya", CONV_MAYA, "m7", 60),
+      reactions: [{ emoji: "❤️", userIds: ["you"] }],
+    },
+  ],
+  [CONV_GROUP]: [
+    enrich("Studio sync in 10 — bring your panels!", "jordan", CONV_GROUP, "g1", 40),
+    enrich("Working on the night-city splash page. Neon is insane tonight.", "sam", CONV_GROUP, "g2", 38),
+    enrich("I think we should rethink the opening beat.", "maya", CONV_GROUP, "g3", 35),
+    enrich("What if the hero whispers the first line instead of shouting?", "you", CONV_GROUP, "g4", 30),
+    enrich("Omg yes!!! That's unexpected and better.", "jordan", CONV_GROUP, "g5", 28),
+    enrich("Shipping the draft before the deadline. Let's go!", "sam", CONV_GROUP, "g6", 20),
+  ],
+  [CONV_JORDAN]: [
+    enrich("Did you hear the new SFX pack? BAM and WHOOSH are perfect.", "jordan", CONV_JORDAN, "j1", 200),
+    enrich("Lol send me the pack — I need them for the export demo.", "you", CONV_JORDAN, "j2", 195),
+    enrich("On it. Also I'm confused about the Instagram carousel crop.", "jordan", CONV_JORDAN, "j3", 10),
+  ],
+};
+
+export const DEMO_CONVERSATIONS: Conversation[] = [
+  {
+    id: CONV_MAYA,
+    type: "dm",
+    name: "Maya Chen",
+    memberIds: ["you", "maya"],
+    lastMessage: DEMO_MESSAGES[CONV_MAYA].at(-1),
+    unreadCount: 0,
+    pinnedMessageIds: ["m3"],
+    createdAt: "2026-06-01T00:00:00.000Z",
+  },
+  {
+    id: CONV_GROUP,
+    type: "group",
+    name: "Ink Studio Crew",
+    description: "Daily standups in comic form",
+    memberIds: ["you", "maya", "jordan", "sam"],
+    lastMessage: DEMO_MESSAGES[CONV_GROUP].at(-1),
+    unreadCount: 2,
+    pinnedMessageIds: ["g1"],
+    createdAt: "2026-05-12T00:00:00.000Z",
+  },
+  {
+    id: CONV_JORDAN,
+    type: "dm",
+    name: "Jordan Lee",
+    memberIds: ["you", "jordan"],
+    lastMessage: DEMO_MESSAGES[CONV_JORDAN].at(-1),
+    unreadCount: 1,
+    pinnedMessageIds: [],
+    createdAt: "2026-06-20T00:00:00.000Z",
+  },
+];
+
+export const DEMO_COMMUNITIES: Community[] = [
+  {
+    id: "com-night",
+    name: "Night City Comics",
+    slug: "night-city",
+    description: "Neon panels, late-night collabs, and city stories.",
+    memberCount: 12840,
+    isPublic: true,
+    channels: [
+      {
+        id: "ch-general",
+        type: "community",
+        name: "# general",
+        memberIds: ["you", "sam", "jordan"],
+        unreadCount: 5,
+        pinnedMessageIds: [],
+        communityId: "com-night",
+        createdAt: "2026-04-01T00:00:00.000Z",
+      },
+      {
+        id: "ch-critiques",
+        type: "community",
+        name: "# panel-critiques",
+        memberIds: ["you", "maya", "sam"],
+        unreadCount: 0,
+        pinnedMessageIds: [],
+        communityId: "com-night",
+        createdAt: "2026-04-01T00:00:00.000Z",
+      },
+    ],
+  },
+  {
+    id: "com-retro",
+    name: "Comic Chat Alumni",
+    slug: "comic-chat-alumni",
+    description: "Nostalgia for Microsoft Comic Chat — rebuilt for 2026.",
+    memberCount: 4200,
+    isPublic: true,
+    channels: [],
+  },
+];
+
+export const DEMO_NOTIFICATIONS: NotificationItem[] = [
+  {
+    id: "n1",
+    type: "message",
+    title: "Maya Chen",
+    body: "Deal. You're the best ❤️",
+    read: false,
+    href: "/app/chat/conv-maya",
+    createdAt: new Date(Date.now() - 3600000).toISOString(),
+  },
+  {
+    id: "n2",
+    type: "reaction",
+    title: "Jordan reacted",
+    body: "🔥 on your night-city panel",
+    read: false,
+    href: "/app/chat/conv-studio",
+    createdAt: new Date(Date.now() - 7200000).toISOString(),
+  },
+  {
+    id: "n3",
+    type: "friend",
+    title: "Friend request",
+    body: "Sam Okonkwo wants to connect",
+    read: true,
+    href: "/app/friends",
+    createdAt: new Date(Date.now() - 86400000).toISOString(),
+  },
+];
