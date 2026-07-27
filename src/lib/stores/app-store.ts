@@ -9,6 +9,7 @@ import type {
   Message,
   ViewMode,
 } from "@/lib/types";
+import { generateCharacterReply } from "@/lib/chat-replies";
 import { DEMO_MESSAGES, DEMO_USERS } from "@/lib/mock-data";
 import { detectEmotion } from "@/lib/comic-engine";
 
@@ -63,42 +64,38 @@ export const useAppStore = create<AppState>()(
             [conversationId]: [...(get().messagesByConversation[conversationId] ?? []), msg],
           },
         });
-        // Simulated reply typing
-        get().setTyping(conversationId, "maya", true);
+        // Keyword + character-aware simulated reply (all chats)
+        const { senderId, content: reply } = generateCharacterReply(
+          content,
+          conversationId
+        );
+        get().setTyping(conversationId, senderId, true);
+        const delay = 900 + Math.floor(Math.random() * 1200);
         setTimeout(() => {
-          get().setTyping(conversationId, "maya", false);
-          if (conversationId === "conv-maya") {
-            const replies = [
-              "That panel hits different.",
-              "Wait… say that again?!",
-              "I'm so happy you said that.",
-              "Hmm, I need to think about it.",
-            ];
-            const reply = replies[Math.floor(Math.random() * replies.length)];
-            const rAi = detectEmotion(reply);
-            const replyMsg: Message = {
-              id: `reply-${Date.now()}`,
-              conversationId,
-              senderId: "maya",
-              content: reply,
-              type: "text",
-              emotion: rAi.emotion,
-              scene: rAi.scene,
-              reactions: [],
-              readBy: ["maya"],
-              createdAt: new Date().toISOString(),
-            };
-            set({
-              messagesByConversation: {
-                ...get().messagesByConversation,
-                [conversationId]: [
-                  ...(get().messagesByConversation[conversationId] ?? []),
-                  replyMsg,
-                ],
-              },
-            });
-          }
-        }, 1600);
+          get().setTyping(conversationId, senderId, false);
+          const rAi = detectEmotion(reply);
+          const replyMsg: Message = {
+            id: `reply-${Date.now()}`,
+            conversationId,
+            senderId,
+            content: reply,
+            type: "text",
+            emotion: rAi.emotion,
+            scene: rAi.scene,
+            reactions: [],
+            readBy: [senderId],
+            createdAt: new Date().toISOString(),
+          };
+          set({
+            messagesByConversation: {
+              ...get().messagesByConversation,
+              [conversationId]: [
+                ...(get().messagesByConversation[conversationId] ?? []),
+                replyMsg,
+              ],
+            },
+          });
+        }, delay);
       },
       toggleReaction: (conversationId, messageId, emoji) => {
         const list = get().messagesByConversation[conversationId] ?? [];
